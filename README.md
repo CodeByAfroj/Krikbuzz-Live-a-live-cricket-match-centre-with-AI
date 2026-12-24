@@ -33,7 +33,7 @@
 
 | Home Screen | Login Screen | Live Match Centre |
 | :---: | :---: | :---: |
-| ![Home Screen](./assets/homescreen.png) | ![Login Screen](./assets/login-screen.png) | ![Live Demo](./assets/live-demo.png) |
+| ![Home Screen](./client/src/assets/images/homescreen.png) | ![Login Screen](./client/src/assets/images/login-screen.png) | ![Live Demo](./client/src/assets/images/live-demo.png) |
 
 ---
 
