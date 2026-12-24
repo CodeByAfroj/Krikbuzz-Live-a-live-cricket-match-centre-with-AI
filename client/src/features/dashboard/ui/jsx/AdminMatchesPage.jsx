@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import DashboardShell from "./DashboardShell";
 import { useMatches } from "@/features/cricket/hooks/useCricketQueries";
 import {
@@ -9,6 +10,8 @@ import {
 import styles from "../css/Dashboard.module.css";
 
 const AdminMatchesPage = () => {
+    const user = useSelector((state) => state.auth.user);
+    const isScorer = user?.role === "SCORER";
     const matchesQuery = useMatches();
     const deleteMutation = useDeleteMatch();
     const publishMutation = usePublishMatch();
@@ -31,12 +34,16 @@ const AdminMatchesPage = () => {
         <DashboardShell>
             <div className={styles.pageHead}>
                 <div>
-                    <h1>Matches</h1>
-                    <p className={styles.muted}>View fixtures and manage match lifecycle.</p>
+                    <h1>{isScorer ? "Scorer Matches" : "Matches"}</h1>
+                    <p className={styles.muted}>
+                        {isScorer ? "Select a match to open the live scoring console." : "View fixtures and manage match lifecycle."}
+                    </p>
                 </div>
-                <Link className={`${styles.button} ${styles.primary}`} to="/dashboard/matches/add">
-                    Add Match
-                </Link>
+                {!isScorer && (
+                    <Link className={`${styles.button} ${styles.primary}`} to="/dashboard/matches/add">
+                        Add Match
+                    </Link>
+                )}
             </div>
             <section className={styles.card}>
                 <div className={styles.filterRow}>
@@ -91,11 +98,15 @@ const AdminMatchesPage = () => {
                                         <td>
                                             <div className={styles.rowActions}>
                                                 <Link className={`${styles.button} ${styles.primary}`} to={`/dashboard/scoring/${id}`}>Score</Link>
-                                                <Link className={styles.button} to={`/dashboard/matches/add?edit=${id}`}>Edit</Link>
-                                                {item.status === "DRAFT" && (
-                                                    <button className={styles.button} onClick={() => publishMutation.mutate(id)} type="button">Publish</button>
+                                                {!isScorer && (
+                                                    <>
+                                                        <Link className={styles.button} to={`/dashboard/matches/add?edit=${id}`}>Edit</Link>
+                                                        {item.status === "DRAFT" && (
+                                                            <button className={styles.button} onClick={() => publishMutation.mutate(id)} type="button">Publish</button>
+                                                        )}
+                                                        <button className={`${styles.button} ${styles.danger}`} onClick={() => deleteMutation.mutate(id)} type="button">Delete</button>
+                                                    </>
                                                 )}
-                                                <button className={`${styles.button} ${styles.danger}`} onClick={() => deleteMutation.mutate(id)} type="button">Delete</button>
                                             </div>
                                         </td>
                                     </tr>

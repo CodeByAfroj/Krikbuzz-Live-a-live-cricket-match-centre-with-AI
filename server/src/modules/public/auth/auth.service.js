@@ -5,6 +5,7 @@ import UserRepository from "../../../shared/repositories/user.repository.js";
 import sessionRepository from "../../../shared/repositories/session.repository.js";
 import { sanitizeUser } from "../../../shared/utils/sanitizer.util.js";
 import Conflict from "../../../shared/errors/conflict.error.js";
+import Forbidden from "../../../shared/errors/forbbidon.error.js";
 import NotFound from "../../../shared/errors/notfound.error.js";
 import Unauthorized from "../../../shared/errors/unauthorized.error.js";
 import TokenService from "../token/token.service.js";
@@ -14,11 +15,40 @@ import ROLES from "../../../shared/constants/roles.constants.js";
 
 const ALLOWED_ROLES = new Set(Object.values(ROLES));
 
+const ADMIN_ROLES = new Set(["admin", "ADMIN", "SUPER_ADMIN"]);
+
 function resolveRole(role) {
     if (typeof role === "string" && ALLOWED_ROLES.has(role)) {
         return role;
     }
     return ROLES.FAN;
+}
+
+function resolveLoginRole(storedRole, requestedRole) {
+    if (!requestedRole || !ALLOWED_ROLES.has(requestedRole)) {
+        return storedRole;
+    }
+    if (storedRole === requestedRole) {
+        return storedRole;
+    }
+    // Admins/Super Admins can step down into Fan or Scorer views
+    if (ADMIN_ROLES.has(storedRole)) {
+        if (requestedRole === ROLES.FAN || requestedRole === ROLES.SCORER) {
+            return requestedRole;
+        }
+        if (storedRole === "SUPER_ADMIN" && ADMIN_ROLES.has(requestedRole)) {
+            return requestedRole;
+        }
+        if (storedRole !== "SUPER_ADMIN" && requestedRole === "SUPER_ADMIN") {
+            throw new Forbidden("This account does not have Super Admin access");
+        }
+        return requestedRole;
+    }
+    // Scorers can step down into Fan view, but cannot escalate to Admin
+    if (storedRole === ROLES.SCORER && requestedRole === ROLES.FAN) {
+        return ROLES.FAN;
+    }
+    throw new Forbidden(`This account (${storedRole}) does not have ${requestedRole} access`);
 }
 
 const googleClient = new OAuth2Client(envs.GOOGLE_CLIENT_ID);
@@ -89,7 +119,7 @@ class AuthService {
         return { user: sanitizedUser, refreshToken };
     }
 
-    async loginService(email, password) {
+    async loginService(email, password, requestedRole) {
 
         // Find if email exist or not
         const user = await this.userRepository.findUserByEmail(email);
@@ -105,8 +135,11 @@ class AuthService {
             throw new Unauthorized("Invalid credentials");
         }
 
+        const effectiveRole = resolveLoginRole(user.role, requestedRole);
+        const tokenUser = { ...user.toObject(), role: effectiveRole };
+
         // making the access token
-        const accessToken = generateAccessToken(user);
+        const accessToken = generateAccessToken(tokenUser);
 
         // making the session token
         const sessionId = this.sessionRepository.getSessionId();
@@ -130,7 +163,7 @@ class AuthService {
         }
 
         // sanitizing the user
-        const sanitizedUser = sanitizeUser(user, accessToken);
+        const sanitizedUser = sanitizeUser(tokenUser, accessToken);
 
         return { user: sanitizedUser, refreshToken };
     }
@@ -281,8 +314,11 @@ class AuthService {
             });
         }
 
+        const effectiveRole = resolveLoginRole(user.role, role);
+        const tokenUser = { ...(user.toObject ? user.toObject() : user), role: effectiveRole };
+
         // making the access token
-        const accessToken = generateAccessToken(user);
+        const accessToken = generateAccessToken(tokenUser);
 
         // making the session token
         const sessionId = this.sessionRepository.getSessionId();
@@ -298,7 +334,7 @@ class AuthService {
         });
 
         // sanitizing the user
-        const sanitizedUser = sanitizeUser(user, accessToken);
+        const sanitizedUser = sanitizeUser(tokenUser, accessToken);
 
         return { user: sanitizedUser, refreshToken };
     }
@@ -352,8 +388,11 @@ class AuthService {
             });
         }
 
+        const effectiveRole = resolveLoginRole(user.role, role);
+        const tokenUser = { ...(user.toObject ? user.toObject() : user), role: effectiveRole };
+
         // making the access token
-        const accessToken = generateAccessToken(user);
+        const accessToken = generateAccessToken(tokenUser);
 
         // making the session token
         const sessionId = this.sessionRepository.getSessionId();
@@ -369,7 +408,7 @@ class AuthService {
         });
 
         // sanitizing the user
-        const sanitizedUser = sanitizeUser(user, accessToken);
+        const sanitizedUser = sanitizeUser(tokenUser, accessToken);
 
         return { user: sanitizedUser, refreshToken };
     }

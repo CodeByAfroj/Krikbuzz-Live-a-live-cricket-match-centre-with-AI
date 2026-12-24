@@ -12,6 +12,7 @@ export default function Navbar() {
   const logoutMutation = useLogout();
 
   const isAdmin = ["admin", "ADMIN", "SUPER_ADMIN"].includes(user?.role);
+  const isScorer = user?.role === "SCORER";
 
   const closeMenu = () => setIsOpen(false);
 
@@ -49,6 +50,11 @@ export default function Navbar() {
                   <Button variant="primary">Dashboard</Button>
                 </Link>
               )}
+              {isScorer && (
+                <Link to="/dashboard/matches" onClick={closeMenu}>
+                  <Button variant="primary">Scorer Console</Button>
+                </Link>
+              )}
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -78,6 +84,11 @@ export default function Navbar() {
             {isAdmin && (
               <Link to="/dashboard">
                 <Button variant="primary">Dashboard</Button>
+              </Link>
+            )}
+            {isScorer && (
+              <Link to="/dashboard/matches">
+                <Button variant="primary">Scorer Console</Button>
               </Link>
             )}
             <Button variant="secondary" onClick={() => logoutMutation.mutate()}>

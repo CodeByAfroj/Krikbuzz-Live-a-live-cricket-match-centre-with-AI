@@ -77,7 +77,7 @@ const Login = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        loginMutation.mutate(formData);
+        loginMutation.mutate({ ...formData, role: loginRole });
     };
 
     return (

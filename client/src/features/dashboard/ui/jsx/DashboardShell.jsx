@@ -63,25 +63,39 @@ const DashboardShell = ({ children }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const logoutMutation = useLogout();
     const user = useSelector((state) => state.auth.user);
-    const visibleGroups = user?.role === "SUPER_ADMIN"
+    const isScorer = user?.role === "SCORER";
+    const visibleGroups = isScorer
         ? [
-            ...groups.slice(0, 4),
             {
-                title: "Users",
-                icon: Users,
-                items: [{ href: "/dashboard/users", label: "View Users", icon: Eye }],
+                title: "Scoring",
+                icon: CalendarPlus,
+                items: [{ href: "/dashboard/matches", label: "Score Matches", icon: Eye }],
             },
-            ...groups.slice(4),
+            {
+                title: "Site",
+                icon: Users,
+                items: [{ href: "/", label: "Public Website", icon: Users }],
+            },
         ]
-        : groups;
+        : user?.role === "SUPER_ADMIN"
+          ? [
+              ...groups.slice(0, 4),
+              {
+                  title: "Users",
+                  icon: Users,
+                  items: [{ href: "/dashboard/users", label: "View Users", icon: Eye }],
+              },
+              ...groups.slice(4),
+          ]
+          : groups;
 
     return (
         <DashboardGuard>
         <div className={`${styles.layout} ${isSidebarOpen ? styles.sidebarOpen : ""}`}>
             <aside className={styles.sidebar} aria-label="Dashboard navigation">
-                <Link to="/dashboard" className={styles.brand}>
+                <Link to={isScorer ? "/dashboard/matches" : "/dashboard"} className={styles.brand}>
                     <span className={styles.brandMark}>K</span>
-                    <span>Krikbuzz Live Admin</span>
+                    <span>{isScorer ? "Krikbuzz Scorer" : "Krikbuzz Live Admin"}</span>
                 </Link>
                 <button
                     aria-label="Close navigation"

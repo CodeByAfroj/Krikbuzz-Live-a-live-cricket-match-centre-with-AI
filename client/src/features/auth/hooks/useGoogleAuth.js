@@ -24,7 +24,13 @@ const useGoogleAuth = () => {
                 const { accessToken, ...user } = data.data;
                 dispatch(setUser({ user, accessToken }));
                 toast.success("Google login successful");
-                navigate(ADMIN_ROLES.has(user?.role) ? "/dashboard" : "/");
+                navigate(
+                    ADMIN_ROLES.has(user?.role)
+                        ? "/dashboard"
+                        : user?.role === "SCORER"
+                          ? "/dashboard/matches"
+                          : "/"
+                );
             }
         } catch (error) {
             toast.error(error.response?.data?.message || "Google login failed");

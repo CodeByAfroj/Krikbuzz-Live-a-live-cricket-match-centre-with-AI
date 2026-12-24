@@ -9,7 +9,7 @@ const router = express.Router();
 router.use(
   "/",
   authMiddleware,
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SCORER),
   privateScoringRouter
 );
 

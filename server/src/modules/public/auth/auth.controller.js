@@ -39,10 +39,10 @@ class AuthController {
     loginController = async (req, res) => {
 
         // accepting the data
-        const { email, password } = req.body;
+        const { email, password, role } = req.body;
 
         // calling the login service
-        const response = await this.authService.loginService(email, password);
+        const response = await this.authService.loginService(email, password, role);
 
         // setting the cookies in the response
         res.cookie("krikbuzz_refreshToken", response.refreshToken, refreshConstants);
@@ -221,8 +221,13 @@ class AuthController {
         // setting the cookies in the response
         res.cookie("krikbuzz_refreshToken", response.refreshToken, refreshConstants);
 
-        const isAdminRole = ["admin", "ADMIN", "SUPER_ADMIN"].includes(response.user?.role);
-        const targetUrl = isAdminRole ? `${frontendUrl}/dashboard` : frontendUrl;
+        const userRole = response.user?.role;
+        const isAdminRole = ["admin", "ADMIN", "SUPER_ADMIN"].includes(userRole);
+        const targetUrl = isAdminRole
+            ? `${frontendUrl}/dashboard`
+            : userRole === "SCORER"
+              ? `${frontendUrl}/dashboard/matches`
+              : frontendUrl;
 
         // redirecting to the frontend based on user role
         res.redirect(targetUrl);

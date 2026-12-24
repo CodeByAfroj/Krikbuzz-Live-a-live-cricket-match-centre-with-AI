@@ -7,7 +7,11 @@ import { login, signup, logout, verifyOtp, resendOtp, forgotPassword, resetPassw
 import { setUser, clearUser, updateUser } from "../state/authSlice";
 
 const ADMIN_ROLES = new Set(["admin", "ADMIN", "SUPER_ADMIN"]);
-const getPostAuthRoute = (role) => (ADMIN_ROLES.has(role) ? "/dashboard" : "/");
+const getPostAuthRoute = (role) => {
+    if (ADMIN_ROLES.has(role)) return "/dashboard";
+    if (role === "SCORER") return "/dashboard/matches";
+    return "/";
+};
 
 export const useLogin = () => {
     const navigate = useNavigate();
