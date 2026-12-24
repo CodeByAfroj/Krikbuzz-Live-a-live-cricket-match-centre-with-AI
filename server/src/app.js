@@ -14,6 +14,9 @@ function createApp() {
     // creating a express app
     const app = express();
 
+    // Trust Render / reverse-proxy headers for rate-limit & secure cookies
+    app.set('trust proxy', 1);
+
     // applying middlewares
     securityMiddlewares(app);
 

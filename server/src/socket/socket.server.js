@@ -5,10 +5,15 @@ import { decodeAccessToken } from "../shared/utils/token.util.js";
 
 let io;
 
+const allowedOrigins = (env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const initializeSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: env.FRONTEND_URL,
+      origin: allowedOrigins,
       credentials: true,
     },
   });

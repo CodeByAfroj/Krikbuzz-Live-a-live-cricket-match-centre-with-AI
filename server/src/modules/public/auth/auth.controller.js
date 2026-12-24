@@ -209,8 +209,10 @@ class AuthController {
         // accepting the data
         const { code, error, state } = req.query;
 
+        const frontendUrl = (envs.FRONTEND_URL || "").split(",")[0].trim();
+
         if (error || !code) {
-            return res.redirect(`${envs.FRONTEND_URL}/login?google=failed`);
+            return res.redirect(`${frontendUrl}/login?google=failed`);
         }
 
         // calling the google callback service
@@ -220,7 +222,7 @@ class AuthController {
         res.cookie("krikbuzz_refreshToken", response.refreshToken, refreshConstants);
 
         const isAdminRole = ["admin", "ADMIN", "SUPER_ADMIN"].includes(response.user?.role);
-        const targetUrl = isAdminRole ? `${envs.FRONTEND_URL}/dashboard` : envs.FRONTEND_URL;
+        const targetUrl = isAdminRole ? `${frontendUrl}/dashboard` : frontendUrl;
 
         // redirecting to the frontend based on user role
         res.redirect(targetUrl);

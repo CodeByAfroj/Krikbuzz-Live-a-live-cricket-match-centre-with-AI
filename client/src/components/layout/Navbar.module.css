@@ -1,10 +1,11 @@
 .navbar {
   width: 100%;
-  min-height: 10px;
-  padding: 0 52px;
+  min-height: 70px;
+  padding: 0 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 
   position: fixed;
   top: 0;
@@ -18,30 +19,36 @@
 }
 
 .logo {
-  width: 120px;
-  height: 80px;
+  width: 185px;
+  height: 68px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   transition: transform 0.3s ease;
 }
 
 .logo:hover {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .logo img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  max-height: 52px;
+  object-fit: contain;
+  display: block;
 }
 
 .links {
   display: flex;
-  gap: 36px;
+  gap: 24px;
   align-items: center;
 }
 
 .links a {
   font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
   color: #111827;
   cursor: pointer;
   text-decoration: none;
@@ -70,7 +77,9 @@
 
 .actions {
   display: flex;
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
+  align-items: center;
 }
 
 .mobileActions {
@@ -148,9 +157,15 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .navbar {
     padding: 0 20px;
+    min-height: 64px;
+  }
+
+  .logo {
+    width: 155px;
+    height: 58px;
   }
 
   .actions {

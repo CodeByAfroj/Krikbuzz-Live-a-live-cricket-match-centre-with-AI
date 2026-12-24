@@ -13,13 +13,18 @@ export default function Navbar() {
 
   const isAdmin = ["admin", "ADMIN", "SUPER_ADMIN"].includes(user?.role);
 
+  const closeMenu = () => setIsOpen(false);
+
   return (
     <header className={styles.navbar}>
-      <div className={styles.logo}>
-        <img src={logo} alt="Logo" />
-      </div>
+      <Link to="/" className={styles.logo} onClick={closeMenu}>
+        <img src={logo} alt="Krikbuzz Live Logo" />
+      </Link>
 
       <button
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded={isOpen}
         className={`${styles.menuButton} ${isOpen ? styles.open : ""}`}
         onClick={() => setIsOpen(!isOpen)}
       >
@@ -29,34 +34,37 @@ export default function Navbar() {
       </button>
 
       <nav className={`${styles.links} ${isOpen ? styles.showMenu : ""}`}>
-        <Link to="/">Home</Link>
-        <Link to="/matches/demo">Live Demo</Link>
-        <Link to="/matches">Matches</Link>
-        <Link to="/series">Series</Link>
-        <Link to="/teams">Teams</Link>
-        <Link to="/players">Players</Link>
+        <Link to="/" onClick={closeMenu}>Home</Link>
+        <Link to="/matches/demo" onClick={closeMenu}>Live Demo</Link>
+        <Link to="/matches" onClick={closeMenu}>Matches</Link>
+        <Link to="/series" onClick={closeMenu}>Series</Link>
+        <Link to="/teams" onClick={closeMenu}>Teams</Link>
+        <Link to="/players" onClick={closeMenu}>Players</Link>
 
         <div className={styles.mobileActions}>
           {isAuthenticated ? (
             <>
               {isAdmin && (
-                <Link to="/dashboard">
+                <Link to="/dashboard" onClick={closeMenu}>
                   <Button variant="primary">Dashboard</Button>
                 </Link>
               )}
               <Button
                 variant="secondary"
-                onClick={() => logoutMutation.mutate()}
+                onClick={() => {
+                  closeMenu();
+                  logoutMutation.mutate();
+                }}
               >
                 Logout
               </Button>
             </>
           ) : (
             <>
-              <Link to="/login">
+              <Link to="/login" onClick={closeMenu}>
                 <Button variant="secondary">Sign In</Button>
               </Link>
-              <Link to="/signup">
+              <Link to="/signup" onClick={closeMenu}>
                 <Button variant="primary">Get Started</Button>
               </Link>
             </>
