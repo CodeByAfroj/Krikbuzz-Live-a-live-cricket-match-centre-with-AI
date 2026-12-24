@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./client/src/assets/images/logo.png" alt="Krikbuzz Live Logo" width="240" />
+  <img src="./client/src/assets/images/1.png" alt="Krikbuzz Live Logo" width="240" />
 </p>
 
 <h1 align="center">Krikbuzz Live</h1>
@@ -7,18 +7,6 @@
 <p align="center">
   A real-time cricket match centre with AI commentary, over predictions, moderated fan chat, and grounded match Q&amp;A.
 </p>
-
-<p align="center">
-  <a href="https://krikbuzz-indol.vercel.app"><strong>Live App (Vercel)</strong></a> •
-  <a href="https://krikbuzz-live-a-live-cricket-match-aw2j.onrender.com/api/health"><strong>API Health (Render)</strong></a> •
-  <a href="#demo-credentials"><strong>Demo Credentials</strong></a>
-</p>
-
----
-
-> **Note for Judges:** The backend is hosted on **Render's free tier** and may take a few seconds to wake up on the first request. Use the [Demo Credentials](#demo-credentials) on `/login` or open `/matches/demo` for the always-live match.
-
----
 
 ## Screenshots
 
