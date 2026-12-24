@@ -151,7 +151,8 @@ class AuthService {
         const session = await this.sessionRepository.createSession({
             _id: sessionId,
             refreshToken,
-            userId: user._id
+            userId: user._id,
+            role: effectiveRole,
         });
 
         if (!user.isVerified) {
@@ -221,8 +222,10 @@ class AuthService {
         // saving the session
         await session.save();
 
-        // generating new access token
-        const newaccessToken = generateAccessToken(session.userId);
+        // generating new access token preserving session role
+        const sessionRole = session.role || session.userId?.role;
+        const tokenUser = session.userId?.toObject ? { ...session.userId.toObject(), role: sessionRole } : session.userId;
+        const newaccessToken = generateAccessToken(tokenUser);
 
         // returning the new tokens
         return { newaccessToken, newrefreshToken };
@@ -256,7 +259,7 @@ class AuthService {
 
     }
 
-    async getMeService(userId) {
+    async getMeService(userId, sessionId) {
 
         // finding the user
         const user = await this.userRepository.getUserById(userId);
@@ -266,13 +269,21 @@ class AuthService {
             throw new NotFound("User not found");
         }
 
-        logger.info(user);
+        let effectiveRole = user.role;
+        if (sessionId) {
+            const session = await this.sessionRepository.findOneSession({ _id: sessionId, userId });
+            if (session?.role) {
+                effectiveRole = session.role;
+            }
+        }
+
+        const tokenUser = { ...(user.toObject ? user.toObject() : user), role: effectiveRole };
 
         // generating new access token
-        const accessToken = generateAccessToken(user);
+        const accessToken = generateAccessToken(tokenUser);
 
         // sanitizing the user
-        const sanitizedUser = sanitizeUser(user, accessToken);
+        const sanitizedUser = sanitizeUser(tokenUser, accessToken);
 
         // returning the user
         return sanitizedUser;
@@ -331,6 +342,7 @@ class AuthService {
             _id: sessionId,
             refreshToken,
             userId: user._id,
+            role: effectiveRole,
         });
 
         // sanitizing the user
@@ -405,6 +417,7 @@ class AuthService {
             _id: sessionId,
             refreshToken,
             userId: user._id,
+            role: effectiveRole,
         });
 
         // sanitizing the user

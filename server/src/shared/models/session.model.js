@@ -15,6 +15,10 @@ const sessionSchema = new mongoose.Schema(
             required: true,
             unique: true
         },
+        role: {
+            type: String,
+            default: null
+        },
         expiresAt: {
             type: Date,
             default: () => new Date(Date.now() + (7 * 24 * 60 * 60 * 1000)), // 7 days

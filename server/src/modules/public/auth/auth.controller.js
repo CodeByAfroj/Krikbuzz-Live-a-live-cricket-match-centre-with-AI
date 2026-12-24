@@ -175,7 +175,7 @@ class AuthController {
             return ApiResponse(res, 200, "No active session", null);
         }
 
-        const user = await this.authService.getMeService(userId);
+        const user = await this.authService.getMeService(userId, req.sessionId);
         return ApiResponse(res, 200, "User fetched successfully", user);
     }
 
