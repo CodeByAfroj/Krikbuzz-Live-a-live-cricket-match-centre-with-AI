@@ -45,6 +45,7 @@ const Signup = () => {
 
     const signupMutation = useSignup();
     const { redirectToGoogle } = useGoogleAuth();
+    const selectedRoleLabel = ROLE_OPTIONS.find((r) => r.value === formData.role)?.label || "Fan";
 
     const handleChange = (e) => {
         setFormData({
@@ -176,7 +177,7 @@ const Signup = () => {
                             onClick={() => redirectToGoogle(formData.role)}
                             type="button"
                         >
-                            Continue with Google
+                            Continue with Google as {selectedRoleLabel}
                         </Button>
 
                         <AuthSwitch

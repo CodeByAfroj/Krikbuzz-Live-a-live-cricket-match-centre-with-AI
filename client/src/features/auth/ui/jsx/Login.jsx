@@ -21,6 +21,13 @@ import AuthSwitch from "./AuthSwitch";
 
 import styles from "../css/Login.module.css";
 
+const ROLE_OPTIONS = [
+    { value: "fan", label: "Fan" },
+    { value: "SCORER", label: "Scorer" },
+    { value: "admin", label: "Admin" },
+    { value: "SUPER_ADMIN", label: "Super Admin" },
+];
+
 const Login = () => {
     const [loginRole, setLoginRole] = useState("fan");
     const [formData, setFormData] = useState({
@@ -30,10 +37,11 @@ const Login = () => {
 
     const loginMutation = useLogin();
     const { redirectToGoogle } = useGoogleAuth();
+    const selectedRoleLabel = ROLE_OPTIONS.find((r) => r.value === loginRole)?.label || "Fan";
 
     const handleRoleSelect = (role) => {
         setLoginRole(role);
-        if (role === "admin") {
+        if (role === "admin" || role === "SUPER_ADMIN") {
             setFormData({
                 email: "admin@krikbuzz.live",
                 password: "",
@@ -47,7 +55,7 @@ const Login = () => {
     };
 
     const fillDemoCredentials = () => {
-        if (loginRole === "admin") {
+        if (loginRole === "admin" || loginRole === "SUPER_ADMIN") {
             setFormData({
                 email: "admin@krikbuzz.live",
                 password: "Admin@123",
@@ -105,36 +113,24 @@ const Login = () => {
                             marginBottom: "14px",
                         }}
                     >
-                        <button
-                            type="button"
-                            onClick={() => handleRoleSelect("fan")}
-                            style={{
-                                padding: "10px 12px",
-                                borderRadius: "10px",
-                                border: loginRole === "fan" ? "2px solid #009270" : "1px solid #d1d5db",
-                                background: loginRole === "fan" ? "#ecfdf5" : "#ffffff",
-                                color: "#111827",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                            }}
-                        >
-                            Login as Fan
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleRoleSelect("admin")}
-                            style={{
-                                padding: "10px 12px",
-                                borderRadius: "10px",
-                                border: loginRole === "admin" ? "2px solid #009270" : "1px solid #d1d5db",
-                                background: loginRole === "admin" ? "#ecfdf5" : "#ffffff",
-                                color: "#111827",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                            }}
-                        >
-                            Login as Admin
-                        </button>
+                        {ROLE_OPTIONS.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                onClick={() => handleRoleSelect(option.value)}
+                                style={{
+                                    padding: "10px 12px",
+                                    borderRadius: "10px",
+                                    border: loginRole === option.value ? "2px solid #009270" : "1px solid #d1d5db",
+                                    background: loginRole === option.value ? "#ecfdf5" : "#ffffff",
+                                    color: "#111827",
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                }}
+                            >
+                                Login as {option.label}
+                            </button>
+                        ))}
                     </div>
 
                     <button
@@ -153,7 +149,7 @@ const Login = () => {
                             cursor: "pointer",
                         }}
                     >
-                        Fill Demo {loginRole === "admin" ? "Admin" : "Fan"} Credentials
+                        Fill Demo {loginRole === "admin" || loginRole === "SUPER_ADMIN" ? "Admin" : "Fan"} Credentials
                     </button>
 
                     <form className={styles.form} onSubmit={handleSubmit}>
@@ -189,7 +185,7 @@ const Login = () => {
                         </div>
 
                         <Button type="submit" disabled={loginMutation.isPending}>
-                            {loginMutation.isPending ? "Logging in..." : "Login"}
+                            {loginMutation.isPending ? "Logging in..." : `Login as ${selectedRoleLabel}`}
                         </Button>
 
                         <Separator text="OR" />
@@ -197,10 +193,10 @@ const Login = () => {
                         <Button
                             variant="secondary"
                             icon={<FcGoogle size={24} />}
-                            onClick={redirectToGoogle}
+                            onClick={() => redirectToGoogle(loginRole)}
                             type="button"
                         >
-                            Continue with Google
+                            Continue with Google as {selectedRoleLabel}
                         </Button>
 
                         <AuthSwitch
