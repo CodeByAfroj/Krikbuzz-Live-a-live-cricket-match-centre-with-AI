@@ -20,7 +20,7 @@ const formatDate = (value) => {
 const AdminUsersPage = () => {
     const navigate = useNavigate();
     const { isInitialized, user } = useSelector((state) => state.auth);
-    const isSuperAdmin = user?.role === "SUPER_ADMIN";
+    const isSuperAdmin = ["admin", "ADMIN", "SUPER_ADMIN"].includes(user?.role);
     const usersQuery = useQuery({
         queryKey: ["users"],
         queryFn: getUsers,

@@ -25,7 +25,6 @@ const ROLE_OPTIONS = [
     { value: "fan", label: "Fan" },
     { value: "SCORER", label: "Scorer" },
     { value: "admin", label: "Admin" },
-    { value: "SUPER_ADMIN", label: "Super Admin" },
 ];
 
 const Login = () => {
@@ -108,7 +107,7 @@ const Login = () => {
                         aria-label="Login role selection"
                         style={{
                             display: "grid",
-                            gridTemplateColumns: "1fr 1fr",
+                            gridTemplateColumns: "repeat(3, 1fr)",
                             gap: "8px",
                             marginBottom: "14px",
                         }}

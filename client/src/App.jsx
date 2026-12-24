@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
 
 import Navbar from "@/components/layout/Navbar";
+import JudgeNotice from "@/features/landing/ui/jsx/JudgeNotice";
 import Hero from "@/features/landing/ui/jsx/Hero";
 import PopularSeries from "@/features/landing/ui/jsx/PopularSeries";
 import LiveMatches from "@/features/landing/ui/jsx/LiveMatches";
@@ -40,6 +41,7 @@ function HomePage() {
   return (
     <>
       <Navbar />
+      <JudgeNotice />
       <Hero />
       <PopularSeries />
       <LiveMatches />

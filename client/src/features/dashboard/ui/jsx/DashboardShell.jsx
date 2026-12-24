@@ -77,7 +77,7 @@ const DashboardShell = ({ children }) => {
                 items: [{ href: "/", label: "Public Website", icon: Users }],
             },
         ]
-        : user?.role === "SUPER_ADMIN"
+        : ["admin", "ADMIN", "SUPER_ADMIN"].includes(user?.role)
           ? [
               ...groups.slice(0, 4),
               {

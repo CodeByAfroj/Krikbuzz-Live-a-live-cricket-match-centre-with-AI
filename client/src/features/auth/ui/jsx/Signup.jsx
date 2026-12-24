@@ -31,7 +31,6 @@ const ROLE_OPTIONS = [
     { value: "fan", label: "Fan" },
     { value: "SCORER", label: "Scorer" },
     { value: "admin", label: "Admin" },
-    { value: "SUPER_ADMIN", label: "Super Admin" },
 ];
 
 const Signup = () => {
