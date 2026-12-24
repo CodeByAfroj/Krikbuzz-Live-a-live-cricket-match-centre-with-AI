@@ -1,441 +1,169 @@
-# Krikbuzz Live: a live cricket match centre with AI
+<p align="center">
+  <img src="./client/src/assets/images/logo.png" alt="Krikbuzz Live Logo" width="280" />
+</p>
 
-Krikbuzz Live is a real-time cricket match centre and management platform with AI-powered commentary, Q&A, and moderation for two kinds of users:
+<h1 align="center">Krikbuzz Live: A Live Cricket Match Centre with AI</h1>
 
-- fans who want live scores, match details, team pages, player pages, commentary, and score trends
-- admins/scorers who need to create the cricket data, manage matches, and score live innings ball by ball
+<p align="center">
+  Real-time cricket scores, ball-by-ball WebSocket replay, over predictions, AI-moderated fan chat, and grounded match Q&amp;A.
+</p>
 
-It is split into two apps:
+<p align="center">
+  <a href="https://krikbuzz-indol.vercel.app"><strong>Live Frontend (Vercel)</strong></a> •
+  <a href="https://krikbuzz-live-a-live-cricket-match-aw2j.onrender.com/api/health"><strong>Backend Health (Render)</strong></a> •
+  <a href="#api--websocket-contract"><strong>API &amp; WS Contract</strong></a> •
+  <a href="#architecture"><strong>Architecture</strong></a> •
+  <a href="#demo-credentials"><strong>Demo Credentials</strong></a>
+</p>
 
-- `client/` - React.js frontend
-- `server/` - Express + MongoDB + Socket.IO backend
+---
 
-## What You Get
+> **Note for Judges:** The backend is hosted on **Render's free tier** and may take a few seconds to wake up on the first request. Use the [Demo Credentials](#demo-credentials) on `/login` or open `/matches/demo` for the always-live simulated T20 match.
 
-- public cricket home page with live-focused landing sections
-- public pages for matches, series, teams, and players
-- match detail pages with scorecards, commentary, graph, and live chat
-- admin dashboard for series, teams, players, matches, and users
-- live scoring console with toss, innings start, player updates, wickets, extras, and commentary
-- real-time updates over Socket.IO
-- a backend seed script to quickly load 4 international teams and 60 players
+---
 
-## Stack
+## Overview
 
-| Layer | Tech |
-| --- | --- |
-| Frontend | React 19, Vite, React Router, CSS Modules |
-| Client state/data | React Query, Redux Toolkit, Axios |
-| Backend | Node.js, Express 5 |
-| Database | MongoDB, Mongoose |
-| Realtime | Socket.IO |
-| Charts | Recharts |
-| Validation | express-validator, Zod |
-| Auth | JWT access/refresh flow |
-| Uploads | ImageKit |
+**Krikbuzz Live** is a full-stack, mobile-first real-time cricket match centre and tournament management platform. Built for high-concurrency match moments, it delivers ball-by-ball updates in under a second over native WebSockets, replays missed deliveries seamlessly after network drops, gamifies every over with predictions and a live leaderboard, moderates fan chat in real time, and answers natural-language match questions strictly from stored delivery data.
 
-## Project Shape
+---
 
-```text
-krikbuzz-live/
-+-- README.md
-+-- client/
-|   +-- package.json
-|   +-- src/
-|       +-- App.jsx              # React Router routes
-|       +-- components/          # shared layout pieces
-|       +-- features/
-|           +-- auth/            # auth UI + hooks
-|           +-- cricket/         # public cricket pages
-|           +-- dashboard/       # admin dashboard + scoring
-|           +-- landing/         # homepage sections
-+-- server/
-    +-- package.json
-    +-- seed.js                  # database seed script
-    +-- server.js                # backend entrypoint
-    +-- src/
-        +-- app.js
-        +-- modules/
-        |   +-- private/         # protected/admin APIs
-        |   +-- public/          # public APIs
-        +-- shared/
-        |   +-- config/
-        |   +-- constants/
-        |   +-- middlewares/
-        |   +-- models/
-        |   +-- repositories/
-        |   +-- routers/
-        |   +-- utils/
-        +-- socket/
+## Key Features
+
+### Real-Time Live Match Centre (`/matches/demo`)
+- **Sub-Second WebSocket Fan-Out (`/ws`)**: Broadcasts every delivery as `{ "type": "ball", "seq": <int>, ... }` to all connected fans immediately after persistence.
+- **Zero-Loss Reconnect Replay**: Reconnecting clients send `?matchId=<id>&since=<lastSeq>`. The server queries MongoDB (`seq > since`), replays missed deliveries in strict `seq` order, buffers any concurrent live balls during replay, and transitions cleanly to live frames.
+- **Accurate Scorecard**: Tracks runs, wickets, **legal-ball-only** overs (`WIDE` and `NO_BALL` add runs without advancing legal balls), Current Run Rate (CRR), target, and Required Run Rate (RRR).
+- **Always-Live Demo Simulator**: Automatically pushes a delivery every **2.5 seconds** on the `demo` match, looping continuously across innings. Admins can also trigger deliveries via `POST /api/matches/:id/simulate`.
+
+### Fan Engagement & Gamification
+- **Over Predictions & Live Leaderboard**:
+  - Fans predict the next over's runs bucket (`0-5`, `6-10`, or `11+`).
+  - **Locked** as soon as the over starts; **one prediction per fan per over** (enforced by a unique compound index).
+  - Automatically scored when the 6th legal ball of the over completes: **10 pts** for an exact match, **3 pts** for an adjacent bucket, **0 pts** otherwise.
+- **Real-Time Fan Chat**:
+  - Broadcast live over WebSocket per match.
+  - **Sliding-Window Rate Limit**: Max **5 messages per 10 seconds** per user (HTTP `429`).
+  - **AI & Profanity Moderation**: Blocks abusive messages before persistence/broadcast (HTTP `422`).
+
+### AI Features with Strict Guardrails
+- **Non-Blocking Ball Commentary**: Generates a vivid 1-line commentary for every delivery from ball data only, never delaying the WebSocket broadcast (optional async refinement via `GEMINI_API_KEY`).
+- **Ask the Match (`POST /api/matches/:id/ask`)**: Answers questions like *"Who is the top scorer?"* or *"What is the current score?"* strictly from stored match/ball statistics—never inventing numbers and refusing questions the stored data cannot answer.
+- **AI Innings Summary**: Broadcasts 3 data-grounded highlights automatically when an innings concludes.
+
+### Role-Based Access Control & Management
+- **3 Clear Roles**:
+  - **Fan (`fan`)**: Watch live matches, submit over predictions, climb the leaderboard, chat, and query *Ask the Match*.
+  - **Scorer (`SCORER`)**: Dedicated **Scorer Console** (`/dashboard/matches` & `/dashboard/scoring/:matchId`) for live ball-by-ball scoring.
+  - **Admin (`admin` / `ADMIN`)**: Full CRUD dashboard for Series, Teams, Players, Matches, Users, and Live Scoring/Simulation.
+- **Authentication**: JWT Bearer auth (`{ token, user }`), HTTP-only refresh cookie rotation, **Login / Signup role selection**, and Google OAuth 2.0 (`/auth/callback`).
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client["React 19 + Vite Client\n(Vercel)"] -->|REST + JWT Bearer| API["Express 5 API\n(Render)"]
+    Client <-->|"ws:// or wss:// /ws?matchId=demo&since=seq"| WSHub["Native WebSocket Hub\n(ws)"]
+    Client <-->|"Socket.IO"| SIO["Manual Scoring Socket"]
+    API --> Mongo[("MongoDB Atlas\nLiveBall, Prediction, Chat, User")]
+    Sim["Demo Ball Simulator\n(every 2.5s)"] --> API
+    API --> AI["AI Service\n(Grounded Q&A, Commentary, Moderation)"]
 ```
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React 19, Vite 8, React Router v7, Redux Toolkit, TanStack React Query, Axios, Recharts, Lucide Icons |
+| **Backend** | Node.js (ESM), Express 5, Mongoose 9, native `ws`, Socket.IO, Zod, express-validator, Pino |
+| **Database** | MongoDB Atlas |
+| **AI / LLM** | Grounded deterministic engine + optional Gemini 2.0 Flash (`GEMINI_API_KEY`) |
+| **Hosting** | Frontend on **Vercel** (`client/vercel.json`), Backend on **Render** (`render.yaml`) |
+
+---
+
+## API & WebSocket Contract
+
+| Method / Protocol | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Health check → `{ "status": "ok" }` |
+| `POST` | `/api/auth/signup` | Register user (`{ name, email, password, role? }`) → `{ token, user }` |
+| `POST` | `/api/auth/login` | Login user (`{ email, password, role? }`) → `{ token, user }` |
+| `GET` | `/api/matches` | List all matches (includes always-live `demo` match) |
+| `GET` | `/api/matches/:id/balls?since=<seq>` | Fetch all sequenced deliveries after `seq` |
+| `WS` | `/ws?matchId=<id>&since=<seq>` | Replay missed balls (`seq > since`) in order, then stream live `{ type: "ball", seq, ... }` |
+| `POST` | `/api/matches/:id/predictions` | Submit over prediction (`{ innings, over, bucket }`) — auth required |
+| `GET` | `/api/matches/:id/leaderboard` | Get live prediction leaderboard for a match |
+| `POST` | `/api/matches/:id/chat` | Send chat message (`{ text }`) — rate limited (5/10s) & moderated (`422`) |
+| `POST` | `/api/matches/:id/ask` | Grounded AI match Q&A (`{ question }`) → `{ answer }` |
+| `POST` | `/api/matches/:id/simulate` | Trigger a simulated delivery (**Admin only**) |
+
+---
+
+## Demo Credentials
+
+Seeded automatically on server startup:
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Fan** | `fan@krikbuzz.live` | `Fan@123` |
+| **Scorer** | `scorer@krikbuzz.live` | `Scorer@123` |
+| **Admin** | `admin@krikbuzz.live` | `Admin@123` |
+
+*(You can also click **Fill Demo Credentials** directly on `/login`.)*
+
+---
 
 ## Local Setup
 
-### 1. Prerequisites
-
-- Node.js 20+
-- npm
-- MongoDB local instance or Atlas URI
-
-### 2. Clone
-
-```bash
-git clone <repo-url>
-cd krikbuzz-live
-```
-
-### 3. Install dependencies
-
-There is no root `package.json`, so install inside both apps.
-
+### 1. Backend (`server/`)
 ```bash
 cd server
 npm install
+cp .env.example .env   # Fill in MONGO_URI, JWT secrets, etc.
+npm run dev            # Starts Express + /ws + demo simulator on PORT (default 8000)
+```
 
-cd ../client
+### 2. Frontend (`client/`)
+```bash
+cd client
 npm install
+cp .env.example .env   # Set VITE_BASE_URL=http://localhost:8000/api & VITE_SOCKET_URL=http://localhost:8000
+npm run dev            # Starts Vite dev server on http://localhost:5173
 ```
 
-## Environment
+---
 
-### Backend: `server/.env`
-
-```env
-PORT=5000
-NODE_ENV=development
-LOG_LEVEL=info
-API_LIMIT=100
-FRONTEND_URL=http://localhost:3000
-
-MONGO_URI=mongodb://127.0.0.1:27017/krikbuzz_live
-
-JWT_ACCESS_SECRET=replace_with_access_secret
-JWT_REFRESH_SECRET=replace_with_refresh_secret
-
-SMTP_USER=your_email@example.com
-SMTP_PASS=your_email_password_or_app_password
-SMTP_SERVICE=gmail
-SMTP_PORT=587
-TRANSACTIONAL_EMAIL=your_email@example.com
-
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GOOGLE_REDIRECT_URI=http://localhost:5000/api/auth/google/callback
-
-IMAGEKIT_PUBLIC_KEY=
-IMAGEKIT_PRIVATE_KEY=
-IMAGEKIT_URL_ENDPOINT=
-```
-
-### Frontend: `client/.env`
-
-```env
-NEXT_PUBLIC_BASE_URL=http://localhost:5000/api
-NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
-```
-
-## Run It
-
-### Start backend
+## Testing & Quality Checks
 
 ```bash
-cd server
-npm run dev
+# Backend unit + HTTP/WebSocket contract tests
+cd server && npm test
+
+# Frontend production build + ESLint
+cd client && npm run build && npm run lint
 ```
 
-### Start frontend
+---
 
-```bash
-cd client
-npm run dev
-```
+## Scaling Notes (100,000+ Concurrent Fans)
 
-### Open
+- **What breaks first**: A single Node.js process holding 100k open WebSocket connections hits OS file-descriptor limits, event-loop saturation during JSON serialization/broadcast, and MongoDB connection/read pressure on reconnect storms.
+- **How to scale**:
+  1. Run multiple stateless WebSocket/API instances behind a load balancer using **Redis Pub/Sub** to fan out balls across instances.
+  2. Cache recent balls (`seq` window) in **Redis** so reconnect replays don't hit MongoDB.
+  3. Pre-serialize each ball JSON frame once per match tick before writing to sockets.
 
-- frontend: `http://localhost:3000`
-- backend health check: `http://localhost:5000/health`
+---
 
-## Seed the Database
+## Screenshots
 
-The backend now includes a seed script:
-
-```bash
-cd server
-npm run seed
-```
-
-What it seeds:
-
-- `4` international teams
-- `15` players per team
-- `60` players total
-
-Seed notes:
-
-- player `image` is stored as `""`
-- team `logo` is stored as `""`
-- rerunning the seed updates existing seeded records instead of duplicating them
-
-Current seeded teams:
-
-- India
-- Australia
-- England
-- New Zealand
-
-## Useful Commands
-
-### Client
-
-```bash
-cd client
-npm run dev
-npm run build
-npm run start
-npm run lint
-```
-
-### Server
-
-```bash
-cd server
-npm run dev
-npm start
-npm run seed
-npm test
-```
-
-## App Routes
-
-### Public Routes
-
-| Route | What it does |
-| --- | --- |
-| `/` | Landing page |
-| `/matches` | Match list |
-| `/matches/[id]` | Match detail with score, commentary, graph, fantasy tab, and live chat |
-| `/series` | Series list |
-| `/series/[id]` | Series detail |
-| `/teams` | Team list |
-| `/teams/[id]` | Team detail |
-| `/players` | Player list |
-| `/players/[id]` | Player detail |
-| `/login` | Login |
-| `/signup` | Signup |
-| `/forgot-password` | Forgot password |
-| `/reset-password/[token]` | Reset password |
-| `/verify-email` | Verify email |
-
-### Dashboard Routes
-
-| Route | What it does |
-| --- | --- |
-| `/dashboard` | Dashboard overview |
-| `/dashboard/series` | Manage series |
-| `/dashboard/series/add` | Add/edit series |
-| `/dashboard/teams` | Manage teams |
-| `/dashboard/teams/add` | Add/edit team |
-| `/dashboard/players` | Manage players |
-| `/dashboard/players/add` | Add/edit player |
-| `/dashboard/matches` | Manage matches |
-| `/dashboard/matches/add` | Add/edit match |
-| `/dashboard/scoring/[matchId]` | Live scoring console |
-| `/dashboard/users` | User management for `SUPER_ADMIN` |
-
-## Recently Added Product Bits
-
-- team detail page at `/teams/[id]`
-- clickable team cards from the teams listing
-- live global match chat on `/matches/[id]` for logged-in users
-- live run progression graph for both teams using `recharts`
-- mobile dashboard sidebar drawer behavior
-- filters/search across dashboard listing pages
-- searchable selection in team creation
-- searchable team selection in match creation
-- playing XI role cycle in match creation:
-  - player
-  - wicketkeeper
-  - captain
-  - both
-  - unselect
-
-## Realtime
-
-Clients join a match room like this:
-
-```js
-socket.emit("match:join", { matchId });
-```
-
-Useful events:
-
-| Event | Purpose |
-| --- | --- |
-| `match:updated` | Match metadata or status changed |
-| `innings:started` | A new innings started |
-| `score:updated` | Score changed after a delivery |
-| `innings:completed` | Innings finished |
-| `match:completed` | Match finished |
-| `players:updated` | Striker, non-striker, or bowler changed |
-| `commentary:added` | Commentary feed updated |
-| `chat:message` | Match chat message broadcast |
-
-Chat note:
-
-- chat messages are broadcast in the match room
-- they are not stored in MongoDB
-- only authenticated users can send them
-
-## API Snapshot
-
-All backend routes are mounted under `/api`.
-
-### Auth
-
-| Method | Route |
-| --- | --- |
-| `POST` | `/api/auth/signup` |
-| `POST` | `/api/auth/login` |
-| `POST` | `/api/auth/verify` |
-| `POST` | `/api/auth/resend-otp` |
-| `POST` | `/api/auth/logout` |
-| `POST` | `/api/auth/logout-all` |
-| `POST` | `/api/auth/refresh` |
-| `GET` | `/api/auth/me` |
-| `POST` | `/api/auth/forgot-password` |
-| `POST` | `/api/auth/reset-password` |
-| `POST` | `/api/auth/google` |
-| `GET` | `/api/auth/google` |
-| `GET` | `/api/auth/google/callback` |
-
-### Series
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/series` |
-| `GET` | `/api/series/:id` |
-| `POST` | `/api/series` |
-| `PATCH` | `/api/series/:id` |
-| `DELETE` | `/api/series/:id` |
-
-### Teams
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/teams` |
-| `GET` | `/api/teams/:id` |
-| `POST` | `/api/teams` |
-| `PATCH` | `/api/teams/:id` |
-| `DELETE` | `/api/teams/:id` |
-
-### Players
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/players` |
-| `GET` | `/api/players/:id` |
-| `POST` | `/api/players` |
-| `PUT` | `/api/players/:id` |
-| `DELETE` | `/api/players/:id` |
-
-### Matches
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/matches` |
-| `GET` | `/api/matches/:id` |
-| `GET` | `/api/matches/series/:seriesId` |
-| `POST` | `/api/matches` |
-| `PATCH` | `/api/matches/:id` |
-| `DELETE` | `/api/matches/:id` |
-| `PATCH` | `/api/matches/:id/publish` |
-| `PATCH` | `/api/matches/:id/toss` |
-| `PATCH` | `/api/matches/:id/playing-xi` |
-| `PATCH` | `/api/matches/:id/start` |
-| `PATCH` | `/api/matches/:id/innings-break` |
-| `PATCH` | `/api/matches/:id/second-innings` |
-| `PATCH` | `/api/matches/:id/abandon` |
-| `PATCH` | `/api/matches/:id/no-result` |
-| `PATCH` | `/api/matches/:id/complete` |
-
-### Live Scoring
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/live/matches/:matchId` |
-| `GET` | `/api/live/matches/:matchId/commentary` |
-| `POST` | `/api/scoring/matches/:matchId/innings` |
-| `POST` | `/api/scoring/innings/:inningsId/deliveries` |
-| `PATCH` | `/api/scoring/innings/:inningsId/current-players` |
-
-### Uploads
-
-| Method | Route |
-| --- | --- |
-| `GET` | `/api/uploads/imagekit-auth` |
-
-## Match Lifecycle
-
-Common happy-path flow:
-
-```text
-DRAFT -> UPCOMING -> TOSS_COMPLETED -> PLAYING_XI_SELECTED -> LIVE
-LIVE -> INNINGS_BREAK -> LIVE -> COMPLETED
-```
-
-Other terminal states:
-
-```text
-ABANDONED
-NO_RESULT
-```
-
-## Scoring Flow
-
-1. Create players and teams, or run the seed.
-2. Make sure both teams have at least 11 squad players.
-3. Create a match.
-4. Publish the match.
-5. Save toss details.
-6. Select playing XI.
-7. Start the match.
-8. Start the innings.
-9. Score deliveries live.
-10. Let innings and result state progress.
-
-## Data Model Snapshot
-
-Main collections come from Mongoose models in `server/src/shared/models`.
-
-| Model | Purpose |
-| --- | --- |
-| `users` | Accounts, roles, auth profile |
-| `sessions` | Refresh/session tracking |
-| `tokens` | Verification and reset tokens |
-| `teams` | Team profile, colors, squad |
-| `players` | Player profile and stats |
-| `Match` | Match metadata, status, toss, XI, result |
-| `Innings` | Innings snapshot and scorecards |
-| `Delivery` | Ball-by-ball scoring |
-| `Commentary` | Commentary feed |
-
-## Backend Pattern
-
-Most backend features follow:
-
-```text
-route -> validator -> controller -> service -> repository -> model
-```
-
-That keeps request validation, business logic, and database access from getting tangled into one giant file of regret.
-
-## Final Note
-
-This repo is already more than a demo site. It has a public cricket experience, a working admin/scoring surface, realtime match updates, and enough seeded data support to get a local environment moving fast.
-
-If you are hopping in fresh, the fastest path is:
-
-```bash
-cd server && npm install && npm run seed && npm run dev
-cd client && npm install && npm run dev
-```
+> Add your captured screenshots (`homescreen.png`, `login-screen.png`, `live-demo.png`) to `./assets/` to display them here:
+>
+> - **Home Screen**: `./assets/homescreen.png`
+> - **Login Screen**: `./assets/login-screen.png`
+> - **Live Match Centre**: `./assets/live-demo.png`
