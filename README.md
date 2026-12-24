@@ -5,7 +5,7 @@
 <h1 align="center">Krikbuzz Live — Real-Time Cricket Match Centre with AI</h1>
 
 <p align="center">
-  Sub-second WebSocket ball-by-ball scores, zero-loss reconnect replay, over predictions, AI-moderated fan chat, and grounded match Q&amp;A.
+  <strong>Krikbuzz Live</strong> is a real-time cricket match centre built for live match traffic: fans get sub-second ball-by-ball updates over WebSockets with zero-loss reconnect replay, compete in over-by-over run predictions, chat in an AI-moderated room, and ask natural-language questions answered strictly from stored match data—while scorers and admins manage tournaments and live scoring from dedicated consoles.
 </p>
 
 <p align="center">
