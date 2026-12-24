@@ -23,13 +23,13 @@
 ## Screenshots
 
 ### Home Screen
-![Home Screen](./assets/homescreen.png)
+![Home Screen](./client/src/assets/images/homescreen.png)
 
 ### Login Screen
-![Login Screen](./assets/login-screen.png)
+![Login Screen](./client/src/assets/images/login-screen.png)
 
 ### Live Demo Match Centre
-![Live Demo](./assets/live-demo.png)
+![Live Demo](./client/src/assets/images/live-demo.png)
 
 ---
 
