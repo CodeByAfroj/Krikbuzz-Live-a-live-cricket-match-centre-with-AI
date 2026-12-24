@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./client/src/assets/images/1.png" alt="Krikbuzz Live Logo" width="240" />
+  <img src="./client/src/assets/images/1.png" alt="Krikbuzz Live Logo" width="140" />
 </p>
 
 <h1 align="center">Krikbuzz Live</h1>
