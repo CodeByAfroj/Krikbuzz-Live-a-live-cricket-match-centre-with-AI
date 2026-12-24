@@ -7,6 +7,10 @@ import { toast } from "react-toastify";
 import { Circle, RotateCcw, Save, Send, ShieldAlert, Zap } from "lucide-react";
 import { useLiveMatch } from "@/features/cricket/hooks/useLiveMatchSocket";
 import { useTeams } from "@/features/cricket/hooks/useCricketQueries";
+import useLiveMatchWs from "@/features/live/hooks/useLiveMatchWs";
+import { simulateBall } from "@/features/live/api/live.api";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import {
     addManualCommentary,
     getDashboardMatchById,
@@ -143,17 +147,92 @@ const PlayerCard = ({ player, active, onClick, disabled = false }) => (
     </button>
 );
 
+const DemoScoringPanel = () => {
+    const user = useSelector((state) => state.auth.user);
+    const isAdmin = ["admin", "ADMIN", "SUPER_ADMIN"].includes(user?.role);
+    const { status, match, stats, balls } = useLiveMatchWs("demo");
+    const [simulating, setSimulating] = useState(false);
+
+    const handleSimulate = async () => {
+        setSimulating(true);
+        try {
+            await simulateBall("demo");
+            toast.success("Simulated next delivery");
+        } catch (err) {
+            toast.error(err.response?.data?.message || "Simulation failed");
+        } finally {
+            setSimulating(false);
+        }
+    };
+
+    const recentBalls = [...balls].reverse().slice(0, 12);
+
+    return (
+        <DashboardShell>
+            <div className={styles.pageHead}>
+                <div>
+                    <h1>{match?.title || "Demo Match Live Scoring"}</h1>
+                    <p className={styles.muted}>
+                        Always-live demo match • WebSocket: {status}
+                    </p>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                    <Link className={styles.button} to="/matches/demo">
+                        Open Fan Match Centre
+                    </Link>
+                    {isAdmin && (
+                        <button
+                            className={`${styles.button} ${styles.primary}`}
+                            type="button"
+                            onClick={handleSimulate}
+                            disabled={simulating}
+                        >
+                            {simulating ? "Simulating..." : "+ Simulate Ball"}
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <section className={styles.card}>
+                <h2 style={{ marginBottom: 8 }}>
+                    {stats?.battingTeam || "IND"} {stats?.runs ?? 0}/{stats?.wickets ?? 0} ({stats?.overs ?? "0.0"} ov)
+                </h2>
+                <p className={styles.muted}>
+                    Innings {stats?.innings || 1} • CRR: {stats?.runRate ?? "0.00"}
+                    {stats?.target ? ` • Target: ${stats.target}` : ""}
+                </p>
+            </section>
+
+            <section className={styles.card} style={{ marginTop: 16 }}>
+                <h3 style={{ marginBottom: 10 }}>Recent Deliveries</h3>
+                {recentBalls.length === 0 ? (
+                    <p className={styles.muted}>Waiting for next ball from simulator...</p>
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {recentBalls.map((b) => (
+                            <div key={b.seq} style={{ padding: "8px 10px", background: "#f9fafb", borderRadius: 8 }}>
+                                <strong>#{b.seq} ({b.over - 1}.{b.ballInOver})</strong>: {b.commentary}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </DashboardShell>
+    );
+};
+
 const AdminScoringPage = () => {
     const { matchId } = useParams();
+    const isDemo = matchId === "demo";
     const queryClient = useQueryClient();
     const matchQuery = useQuery({
         queryKey: ["dashboard-scoring-match", String(matchId || "")],
         queryFn: () => getDashboardMatchById(matchId),
-        enabled: Boolean(matchId),
+        enabled: Boolean(matchId) && !isDemo,
         staleTime: 1000 * 60 * 5,
     });
     const teamsQuery = useTeams();
-    const liveQuery = useLiveMatch(matchId, { enabled: Boolean(matchId) });
+    const liveQuery = useLiveMatch(matchId, { enabled: Boolean(matchId) && !isDemo });
     const match = mergeMatchData(matchQuery.data, liveQuery.data?.match);
     const innings = liveQuery.data?.innings || [];
     const liveInnings = innings.find((item) => item.status === "LIVE");
@@ -443,6 +522,10 @@ const AdminScoringPage = () => {
             },
         });
     };
+
+    if (isDemo) {
+        return <DemoScoringPanel />;
+    }
 
     return (
         <DashboardShell>
