@@ -38,7 +38,7 @@
 
 ---
 
-## Feature Status
+## Feature  Status 
 
 - **M1 — Auth & Roles (`fan`, `SCORER`, `admin`)**: Done (JWT Bearer, role selection, Google OAuth, RBAC)
 - **M2 — Sequenced Live Feed & Scorecard**: Done (increasing `seq`, legal-ball-only overs, CRR/RRR)
